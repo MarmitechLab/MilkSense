@@ -1,0 +1,177 @@
+#include <SPI.h>
+#include <MFRC522.h>
+#include <HX711.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+#define RFID_SS 5
+#define RFID_RST 27
+#define HX_DT 15
+#define HX_SCK 2
+#define FLOW_PIN 34
+#define BTN_PIN 4
+
+MFRC522 rfid(RFID_SS, RFID_RST);
+HX711 balanca;
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+volatile int pulsos = 0;
+float litros = 0;
+float pesoRacao = 0;
+float custoRacaoKg = 2.50;
+float precoLitroLeite = 2.80;
+String vacaAtual = "---";
+float litrosAnterior = 10.0;
+bool vacaDetectada = false;
+bool aguardandoRemover = false;
+
+// UID FIXO POR COR
+String UID_MIMOSA = "01020304"; // Blue Card
+String UID_ESTRELA = "11223344"; // Green Card
+
+void IRAM_ATTR contaPulso() {
+  if (vacaDetectada) {
+    pulsos++;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  SPI.begin(18, 19, 23, 5);
+  rfid.PCD_Init();
+  balanca.begin(HX_DT, HX_SCK);
+  balanca.set_scale(228.0);
+  balanca.tare();
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("MilkSense ON");
+  lcd.setCursor(0, 1);
+  lcd.print("Aproxime a vaca");
+  pinMode(FLOW_PIN, INPUT);
+  attachInterrupt(digitalPinToInterrupt(FLOW_PIN), contaPulso, RISING);
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  delay(2000);
+  rfid.PCD_Init();
+  vacaDetectada = false;
+  pulsos = 0;
+  litros = 0;
+  Serial.println("=== MilkSense iniciado ===");
+  Serial.println("Blue = Mimosa / Green = Estrela");
+}
+
+void loop() {
+  if (aguardandoRemover) {
+    if (!rfid.PICC_IsNewCardPresent()) {
+      aguardandoRemover = false;
+      Serial.println("Cartao removido, pode vir a proxima vaca");
+    }
+  }
+
+  if (!aguardandoRemover && rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial()) {
+    String uid = "";
+    for (byte i = 0; i < rfid.uid.size; i++) {
+      if (rfid.uid.uidByte[i] < 0x10) uid += "0";
+      uid += String(rfid.uid.uidByte[i], HEX);
+    }
+    uid.toUpperCase();
+    Serial.println("UID lido: " + uid);
+
+    if (!vacaDetectada) {
+      // MAPEAMENTO FIXO POR UID
+      if (uid == UID_MIMOSA) {
+        vacaAtual = "Mimosa";
+        litrosAnterior = 12.0;
+      } else if (uid == UID_ESTRELA) {
+        vacaAtual = "Estrela";
+        litrosAnterior = 8.0;
+      } else {
+        vacaAtual = "Mimosa"; // qualquer outro cartao cai pra Mimosa
+        litrosAnterior = 12.0;
+      }
+
+      vacaDetectada = true;
+      pulsos = 0;
+      litros = 0;
+      Serial.println("Vaca identificada: " + vacaAtual);
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("Vaca: " + vacaAtual);
+      lcd.setCursor(0, 1);
+      lcd.print("Ordenhando...");
+      delay(500);
+    }
+  }
+
+  if (!vacaDetectada) {
+    pulsos = 0;
+    litros = 0;
+  } else {
+    litros = pulsos / 450.0;
+  }
+
+  if (balanca.is_ready()) {
+    pesoRacao = balanca.get_units(5);
+    if (pesoRacao < 0) pesoRacao = 0;
+    if (pesoRacao > 5) pesoRacao = 3.5;
+  }
+
+  float custoRacao = pesoRacao * custoRacaoKg;
+  float receita = litros * precoLitroLeite;
+  float lucro = receita - custoRacao;
+
+  if (digitalRead(BTN_PIN) == LOW) {
+    if (vacaDetectada && litros > 1 && litros < litrosAnterior * 0.7) {
+      Serial.println("ALERTA: " + vacaAtual + " caiu mais de 30%!");
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("ALERTA: " + vacaAtual);
+      lcd.setCursor(0, 1);
+      lcd.print("Queda 30% Verificar");
+      delay(3000);
+    }
+    pulsos = 0;
+    litros = 0;
+    vacaAtual = "---";
+    vacaDetectada = false;
+    aguardandoRemover = true;
+    rfid.PCD_Init();
+    Serial.println("--- Proxima vaca - DESLIGA o Hold ---");
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("MilkSense ON");
+    lcd.setCursor(0, 1);
+    lcd.print("Tire a vaca");
+    delay(800);
+  }
+
+  static unsigned long ultimo = 0;
+  if (millis() - ultimo > 1000) {
+    ultimo = millis();
+    if (!vacaDetectada) {
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("MilkSense ON");
+      if (aguardandoRemover) lcd.print("Tire a vaca");
+      else {
+        lcd.setCursor(0, 1);
+        lcd.print("Aproxime a vaca");
+      }
+      // Corrige o cursor da linha 2 quando for Tire a vaca
+      if (aguardandoRemover) {
+        lcd.setCursor(0, 1);
+        lcd.print("Tire a vaca");
+      }
+    } else {
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print(vacaAtual + " " + String(litros, 1) + "L");
+      lcd.setCursor(0, 1);
+      lcd.print("Lucro R$" + String(lucro, 2));
+      Serial.print("Vaca: " + vacaAtual);
+      Serial.print(" | Leite: " + String(litros, 2) + "L");
+      Serial.print(" | Lucro: R$" + String(lucro, 2));
+      Serial.println("");
+    }
+  }
+}

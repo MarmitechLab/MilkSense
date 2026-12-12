@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = "milksense_firmware.ino"
+elf = "milksense_firmware.ino.elf"

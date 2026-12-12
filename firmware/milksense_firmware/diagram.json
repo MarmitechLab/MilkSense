@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "author": "MilkSense",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 100.7, "left": 273.4, "attrs": {} },
+    { "type": "wokwi-rfid-rc522", "id": "rfid", "top": -180, "left": 220, "attrs": {} },
+    { "type": "board-mfrc522", "id": "tag", "top": 342.95, "left": 435.44, "attrs": {} },
+    {
+      "type": "wokwi-hx711",
+      "id": "hx",
+      "top": 165.8,
+      "left": 434.6,
+      "attrs": { "weight": "3.5" }
+    },
+    {
+      "type": "wokwi-clock-generator",
+      "id": "flow",
+      "top": 192,
+      "left": 182.4,
+      "attrs": { "frequency": "10", "duty": "50" }
+    },
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": 16, "left": 428, "attrs": { "pins": "i2c" } },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn",
+      "top": -41.8,
+      "left": 672,
+      "attrs": { "color": "green" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:3V3", "rfid:VCC", "red", [ "v0" ] ],
+    [ "esp:GND", "rfid:GND", "black", [ "v0" ] ],
+    [ "esp:D5", "rfid:SDA", "green", [ "v0" ] ],
+    [ "esp:D18", "rfid:SCK", "yellow", [ "v0" ] ],
+    [ "esp:D23", "rfid:MOSI", "blue", [ "v0" ] ],
+    [ "esp:D19", "rfid:MISO", "purple", [ "v0" ] ],
+    [ "esp:D27", "rfid:RST", "orange", [ "v0" ] ],
+    [ "esp:D15", "hx:DT", "green", [ "v0" ] ],
+    [ "esp:D2", "hx:SCK", "yellow", [ "v0" ] ],
+    [ "esp:3V3", "hx:VCC", "red", [ "v0" ] ],
+    [ "esp:GND", "hx:GND", "black", [ "v0" ] ],
+    [ "esp:D34", "flow:CLK", "blue", [ "v0" ] ],
+    [ "esp:GND", "flow:GND", "black", [ "v0" ] ],
+    [ "esp:D21", "lcd:SDA", "green", [ "v0" ] ],
+    [ "esp:D22", "lcd:SCL", "yellow", [ "v0" ] ],
+    [ "esp:3V3", "lcd:VCC", "red", [ "v0" ] ],
+    [ "esp:GND", "lcd:GND", "black", [ "v0" ] ],
+    [ "esp:D4", "btn:1.l", "orange", [ "v0" ] ],
+    [ "esp:GND", "btn:2.l", "black", [ "v0" ] ],
+    [ "tag:SDA", "esp:D5", "green", [ "h0" ] ],
+    [ "tag:SCK", "esp:D18", "green", [ "h0" ] ],
+    [ "tag:MOSI", "esp:D23", "green", [ "h0" ] ],
+    [ "tag:MISO", "esp:D19", "green", [ "h0" ] ],
+    [ "tag:GND", "esp:GND.1", "black", [ "h0" ] ],
+    [ "tag:RST", "esp:D27", "green", [ "h0" ] ],
+    [ "tag:3.3V", "esp:3V3", "green", [ "h0" ] ]
+  ],
+  "dependencies": {},
+  "serialMonitor": {
+    "display": "always",
+    "collapse": false
+  }
+}
