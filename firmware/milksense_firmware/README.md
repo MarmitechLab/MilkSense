@@ -34,12 +34,13 @@ sensor de fluxo + LCD I2C**, agora com **WiFi + MQTT** para falar com o app.
   ```
   `racao` é o **consumo** em kg: peso do cocho na chegada **menos** o peso
   atual (o HX711 tem peso ajustável no Wokwi).
-- **Finalização automática**: quando o cartão da vaca some do leitor por 5 s,
+- **Finalização automática**: quando o cartão da vaca some do leitor por ~5 s,
   o firmware zera os contadores, publica leitura vazia e o app registra a
   sessão. O botão verde continua disponível como contingência manual.
-  A presença é lida a cada 300 ms com **WUPA** (`PICC_WakeupA`), que acorda o
-  cartão deixado em HALT na leitura anterior — sem isso o leitor entendia que
-  a vaca tinha saído e reiniciava a contagem sozinho.
+  A presença é lida a cada 300 ms sem `PICC_HaltA()` (o emulador do Wokwi não
+  responde a `REQA` depois do HALT nem implementa `WUPA`): o firmware usa
+  `REQA`, re-seleção pelo UID conhecido e, por fim, um ciclo de campo
+  (`PCD_AntennaOff/On`) que devolve o cartão ao estado IDLE.
 - Ao finalizar, compara a produção com a última sessão da mesma vaca; se caiu
   mais de 30%, publica em `milksense/alerta` (com os dados finais) para o app
   mostrar o card vermelho antes de limpar a tela.

@@ -14,10 +14,13 @@
 #define FLOW_PIN 34
 #define BTN_PIN 4
 
-// Finaliza sozinho quando o cartao da vaca some do leitor (vaca saiu).
-#define TEMPO_SEM_CARTAO_MS 5000
 // Intervalo entre leituras do cartao (deteccao de presenca).
 #define INTERVALO_LEITURA_CARTAO_MS 300
+// Leituras seguidas sem cartao para finalizar (~5 s com 300 ms) e para
+// liberar a proxima vaca (~1 s). Contar leituras (e nao tempo) evita
+// finalizar por engano se o loop ficar preso em WiFi/MQTT.
+#define AUSENCIAS_PARA_FINALIZAR 16
+#define AUSENCIAS_PARA_REMOCAO 4
 
 MFRC522 rfid(RFID_SS, RFID_RST);
 HX711 balanca;
@@ -39,7 +42,10 @@ float litrosUltimaEstrela = 0;
 bool vacaDetectada = false;
 bool aguardandoRemover = false;
 bool alertaAtivo = false;
-unsigned long ultimoCartaoVisto = 0;
+// Leituras seguidas em que o cartao nao foi encontrado.
+int ausenciasConsecutivas = 0;
+// UID da vaca atual, guardado para re-selecionar o cartao ja ativo.
+MFRC522::Uid uidConhecido;
 
 // UID FIXO POR COR
 String UID_MIMOSA = "01020304"; // Blue Card
@@ -82,24 +88,35 @@ float lerPesoAtual() {
 void conectarWiFi() {
   Serial.printf("Conectando WiFi (%s)", WIFI_SSID);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+  const unsigned long inicio = millis();
   while (WiFi.status() != WL_CONNECTED) {
     Serial.print(".");
     delay(200);
+    if (millis() - inicio > 15000) {
+      Serial.println("\nWiFi indisponivel; seguindo sem MQTT");
+      return;
+    }
   }
   Serial.printf("\nWiFi conectado, IP %s\n", WiFi.localIP().toString().c_str());
 }
 
+// Uma tentativa de conexao por chamada (sem prender o loop). O loop chama de
+// novo a cada 3 s; travar aqui faria a deteccao do cartao parar e a ordenha
+// finalizar por engano.
 void reconectarMqtt() {
-  while (!mqtt.connected()) {
-    Serial.print("Conectando MQTT...");
-    if (mqtt.connect("milksense_esp32_wokwi")) {
-      Serial.println("ok");
-      mqtt.subscribe(TOPICO_COMANDO);
-      Serial.printf("Assinado: %s\n", TOPICO_COMANDO);
-    } else {
-      Serial.printf("falhou (%d), tentando de novo em 3 s\n", mqtt.state());
-      delay(3000);
-    }
+  static unsigned long ultimaTentativa = 0;
+  static bool jaTentou = false;
+  if (jaTentou && millis() - ultimaTentativa < 3000) return;
+  jaTentou = true;
+  ultimaTentativa = millis();
+
+  Serial.print("Conectando MQTT...");
+  if (mqtt.connect("milksense_esp32_wokwi")) {
+    Serial.println("ok");
+    mqtt.subscribe(TOPICO_COMANDO);
+    Serial.printf("Assinado: %s\n", TOPICO_COMANDO);
+  } else {
+    Serial.printf("falhou (%d), nova tentativa em 3 s\n", mqtt.state());
   }
 }
 
@@ -138,6 +155,7 @@ void resetarParaProximaVaca(const char* mensagem, bool aguardarRemocao) {
   vacaDetectada = false;
   aguardandoRemover = aguardarRemocao;
   alertaAtivo = false;
+  ausenciasConsecutivas = 0;
   Serial.printf("--- FINALIZAR (%s) ---\n", mensagem);
   // Leitura vazia imediata: o app encerra e registra a sessao.
   publicarLeitura();
@@ -207,7 +225,8 @@ void identificarVaca(const String& uid) {
   litros = 0;
   pesoRacao = 0;
   pesoInicialCapturado = false;
-  ultimoCartaoVisto = millis();
+  ausenciasConsecutivas = 0;
+  uidConhecido = rfid.uid; // guarda o UID para reconhecer a presenca depois
   Serial.println("Vaca identificada: " + vacaAtual);
   lcd.clear();
   lcd.setCursor(0, 0);
@@ -218,31 +237,61 @@ void identificarVaca(const String& uid) {
 }
 
 // Retorna true se houver um cartao no campo.
-// WUPA (PICC_WakeupA) acorda o cartao que ficou em HALT na leitura anterior;
-// REQA (PICC_IsNewCardPresent) fica como fallback para cartao em IDLE.
+// O emulador do Wokwi nao responde a REQA depois de PICC_HaltA() e nao
+// implementa WUPA, entao NAO usamos HALT. Cada verificacao tenta, em ordem:
+// (1) REQA (cartao em IDLE), (2) SELECT com o UID conhecido (cartao ACTIVE),
+// (3) ciclo de campo, que corta a energia e devolve o cartao a IDLE, e
+// (4) WUPA, para leitores que implementam o comando.
 bool cartaoNoCampo() {
+  // 1) Cartao em IDLE (primeira leitura ou apos o ciclo de campo).
+  if (rfid.PICC_IsNewCardPresent()) return true;
+
+  // 2) Cartao ja selecionado (ACTIVE): SELECT direto com o UID conhecido.
+  if (uidConhecido.size > 0) {
+    MFRC522::Uid copia = uidConhecido;
+    if (rfid.PICC_Select(&copia, copia.size * 8) == MFRC522::STATUS_OK) {
+      uidConhecido = copia;
+      return true;
+    }
+  }
+
+  // So insiste nas tentativas caras durante uma ordenha/remocao.
+  if (!vacaDetectada && !aguardandoRemover) return false;
+
+  // 3) Ciclo de campo: derruba a energia do cartao, que volta a IDLE.
+  rfid.PCD_AntennaOff();
+  delay(20);
+  rfid.PCD_AntennaOn();
+  delay(20);
+  if (rfid.PICC_IsNewCardPresent()) return true;
+
+  // 4) WUPA: acorda cartao em HALT em leitores que suportam o comando.
   byte atqa[2];
   byte tamanho = sizeof(atqa);
   const MFRC522::StatusCode status = rfid.PICC_WakeupA(atqa, &tamanho);
-  if (status == MFRC522::STATUS_OK || status == MFRC522::STATUS_COLLISION) {
-    return true;
-  }
-  return rfid.PICC_IsNewCardPresent();
+  return status == MFRC522::STATUS_OK || status == MFRC522::STATUS_COLLISION;
 }
 
-// Le o cartao e mantem o instante da ultima presenca (deteccao de saida).
+// Le o cartao e mantem a contagem de ausencias (deteccao de saida).
 void lerCartao() {
-  // Sem cartao no campo: nao mexe em ultimoCartaoVisto.
-  if (!cartaoNoCampo()) return;
+  const bool presente = cartaoNoCampo();
 
-  // Cartao presente: conta como presenca mesmo se a leitura do UID falhar.
-  ultimoCartaoVisto = millis();
+  static bool estavaPresente = true;
+  if (presente != estavaPresente) {
+    estavaPresente = presente;
+    Serial.println(presente ? "[rfid] cartao detectado" : "[rfid] cartao ausente");
+  }
 
-  if (!rfid.PICC_ReadCardSerial()) {
-    // Melhor esforco: devolve o cartao ao HALT para poder ser acordado depois.
-    rfid.PICC_HaltA();
+  if (!presente) {
+    if (ausenciasConsecutivas < 1000) ausenciasConsecutivas++;
     return;
   }
+
+  // Cartao presente: zera a contagem mesmo se a leitura do UID falhar.
+  ausenciasConsecutivas = 0;
+
+  // Sem HALT: a proxima verificacao religa o campo ou re-seleciona o cartao.
+  if (!rfid.PICC_ReadCardSerial()) return;
 
   if (!vacaDetectada && !aguardandoRemover) {
     String uid = "";
@@ -254,9 +303,6 @@ void lerCartao() {
     Serial.println("UID lido: " + uid);
     identificarVaca(uid);
   }
-
-  // Coloca o cartao em HALT; a proxima leitura o acorda com WUPA.
-  rfid.PICC_HaltA();
 }
 
 // --------------------------------- setup ---------------------------------
@@ -285,11 +331,13 @@ void setup() {
   litros = 0;
   pesoRacao = 0;
   pesoInicialCapturado = false;
-  ultimoCartaoVisto = millis();
+  ausenciasConsecutivas = 0;
   Serial.println("=== MilkSense iniciado ===");
   Serial.println("Blue = Mimosa / Green = Estrela");
 
   conectarWiFi();
+  // Nao deixa o connect do broker prender o loop por muito tempo.
+  wifiClient.setTimeout(5);
   mqtt.setServer(BROKER, BROKER_PORT);
   mqtt.setCallback(aoReceberComando);
   reconectarMqtt();
@@ -309,14 +357,14 @@ void loop() {
   }
 
   // Terminou pelo app/botao: espera o cartao sair para aceitar a proxima vaca.
-  if (aguardandoRemover && millis() - ultimoCartaoVisto > 1000) {
+  if (aguardandoRemover && ausenciasConsecutivas >= AUSENCIAS_PARA_REMOCAO) {
     aguardandoRemover = false;
     Serial.println("Cartao removido, pode vir a proxima vaca");
   }
 
-  // Sem cartao por alguns segundos: a vaca saiu e a ordenha finaliza sozinha.
+  // Leituras seguidas sem cartao: a vaca saiu e a ordenha finaliza sozinha.
   if (vacaDetectada && !aguardandoRemover &&
-      millis() - ultimoCartaoVisto >= TEMPO_SEM_CARTAO_MS) {
+      ausenciasConsecutivas >= AUSENCIAS_PARA_FINALIZAR) {
     Serial.println("Cartao ausente: finalizando automaticamente");
     finalizarOrdenha("Aproxime a vaca", false);
   }
