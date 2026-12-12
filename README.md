@@ -45,5 +45,11 @@ dart run tool/mqtt_smoke.dart
 
 ## Teste ponta a ponta
 
-O roteiro completo (cartões, finalizar, alerta, desconexão/fallback) está em
+O roteiro completo (cartões, finalizar, alerta, desconexão) está em
 [`docs/T17_TESTE_E2E.md`](docs/T17_TESTE_E2E.md).
+
+## Evoluções pendentes
+
+Limitações conhecidas da persistência (gravação confiável, JSON corrompido,
+corrida no startup, retenção e backup) estão documentadas em
+[`docs/MELHORIAS_PENDENTES.md`](docs/MELHORIAS_PENDENTES.md).

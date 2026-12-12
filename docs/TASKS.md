@@ -133,3 +133,10 @@ milksense/
   produção, desconexão).
 - **Entregável**: checklist preenchido e roteiro de apresentação
   (`docs/T17_TESTE_E2E.md` + roteiro automatizado em `test/e2e/roteiro_fase5_test.dart`).
+
+---
+
+## Backlog pós-entrega
+
+Limitações conhecidas da persistência e evoluções planejadas:
+[`docs/MELHORIAS_PENDENTES.md`](MELHORIAS_PENDENTES.md).
