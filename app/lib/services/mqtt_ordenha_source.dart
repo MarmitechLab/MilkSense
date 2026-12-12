@@ -50,6 +50,7 @@ class MqttOrdenhaSource implements OrdenhaSource {
   Timer? _timerReconexao;
 
   bool _conectado = false;
+  bool? _estadoEmitido;
   bool _disposed = false;
 
   @override
@@ -89,6 +90,9 @@ class MqttOrdenhaSource implements OrdenhaSource {
   void _aoMudarConexao(bool ativo) {
     if (_disposed || _conexao.isClosed) return;
     _conectado = ativo;
+    // Evita eventos repetidos (ex.: conectar() e o stream do cliente).
+    if (_estadoEmitido == ativo) return;
+    _estadoEmitido = ativo;
     if (kDebugMode) debugPrint('[mqtt] conexao: $ativo');
     _conexao.add(ativo);
   }

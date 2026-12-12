@@ -84,6 +84,19 @@ void main() {
     await sub.cancel();
   });
 
+  test('não repete o mesmo estado de conexão', () async {
+    await montar();
+    final List<bool> estados = <bool>[];
+    final StreamSubscription<bool> sub = source.conexao!.listen(estados.add);
+
+    await source.conectar();
+    await source.conectar();
+    await pumpEventQueue();
+
+    expect(estados, <bool>[true]);
+    await sub.cancel();
+  });
+
   test('falha na conexão propaga o estado desconectado', () async {
     mqttFake.falharConexao = true;
     await montar();
