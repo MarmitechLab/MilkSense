@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">MilkSense</title>
+  <desc id="desc">Símbolo minimalista de uma gota de leite branca com um anel azul de sensor.</desc>
+  <rect width="1024" height="1024" fill="#2E7D32"/>
+  <g id="milksense-mark">
+    <!-- Leite: uma única silhueta geométrica, sem detalhes decorativos. -->
+    <path fill="#FFFFFF" d="M512 176c-26 70-78 138-128 204-54 72-86 134-86 206 0 126 96 226 214 226s214-100 214-226c0-72-32-134-86-206-50-66-102-134-128-204z"/>
+    <!-- Sensor: um único anel, legível mesmo em tamanhos pequenos. -->
+    <circle cx="512" cy="590" r="66" fill="none" stroke="#1976D2" stroke-width="28"/>
+  </g>
+</svg>
