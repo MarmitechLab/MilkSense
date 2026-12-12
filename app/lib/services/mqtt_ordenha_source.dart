@@ -49,6 +49,11 @@ class MqttOrdenhaSource implements OrdenhaSource {
   StreamSubscription<bool>? _subConexao;
   Timer? _timerReconexao;
 
+  /// Após publicar FINALIZAR, ignora telemetria atrasada até o firmware
+  /// confirmar a limpeza com uma leitura vazia (ou estourar o tempo).
+  bool _ignorarTelemetria = false;
+  Timer? _timerIgnorarTelemetria;
+
   bool _conectado = false;
   bool? _estadoEmitido;
   bool _disposed = false;
@@ -90,6 +95,7 @@ class MqttOrdenhaSource implements OrdenhaSource {
   void _aoMudarConexao(bool ativo) {
     if (_disposed || _conexao.isClosed) return;
     _conectado = ativo;
+    if (!ativo) _cancelarEsperaDeLimpeza();
     // Evita eventos repetidos (ex.: conectar() e o stream do cliente).
     if (_estadoEmitido == ativo) return;
     _estadoEmitido = ativo;
@@ -97,18 +103,40 @@ class MqttOrdenhaSource implements OrdenhaSource {
     _conexao.add(ativo);
   }
 
+  void _cancelarEsperaDeLimpeza() {
+    _ignorarTelemetria = false;
+    _timerIgnorarTelemetria?.cancel();
+    _timerIgnorarTelemetria = null;
+  }
+
   void _aoReceberMqtt(MqttMensagem mensagem) {
     if (!_conectado) return;
     final LeituraOrdenha? leitura = _parseLeitura(mensagem, _relogio());
-    if (leitura != null && !_leituras.isClosed) {
-      _leituras.add(leitura);
+    if (leitura == null) return;
+
+    if (leitura.vaca.isEmpty) {
+      // Firmware confirmou a finalização: volta a aceitar telemetria.
+      _cancelarEsperaDeLimpeza();
+    } else if (_ignorarTelemetria) {
+      // Leitura publicada antes de o firmware processar o FINALIZAR.
+      return;
     }
+
+    if (!_leituras.isClosed) _leituras.add(leitura);
   }
 
   @override
   Future<void> finalizar() async {
     if (_conectado) {
       mqtt.publicarComando('FINALIZAR');
+      // Evita que uma leitura atrasada recrie a sessão que o app acabou de
+      // registrar. A espera termina na leitura vazia do firmware ou em 5 s.
+      _ignorarTelemetria = true;
+      _timerIgnorarTelemetria?.cancel();
+      _timerIgnorarTelemetria = Timer(
+        const Duration(seconds: 5),
+        _cancelarEsperaDeLimpeza,
+      );
     }
     if (!_leituras.isClosed) {
       _leituras.add(
@@ -122,6 +150,7 @@ class MqttOrdenhaSource implements OrdenhaSource {
     if (_disposed) return;
     _disposed = true;
     _timerReconexao?.cancel();
+    _cancelarEsperaDeLimpeza();
     await _subMensagens?.cancel();
     await _subConexao?.cancel();
     await mqtt.dispose();

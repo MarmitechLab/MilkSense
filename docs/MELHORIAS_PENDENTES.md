@@ -9,7 +9,8 @@ Nada aqui bloqueia a apresentação: são correções de robustez e evolução.
 - Carga no startup via `OrdenhaController.iniciar()` →
   `OrdenhaRepository.carregarHistorico()`.
 - Gravação em dois caminhos: botão **Finalizar** do app (aguardado) e
-  leitura vazia publicada pelo **botão verde do Wokwi** (fire-and-forget).
+  leitura vazia publicada pelo firmware ao **finalizar sozinho** (saída do
+  cartão da vaca) ou pelo botão de contingência (fire-and-forget).
 
 **Arquivos-chave:**
 - `app/lib/services/historico_storage.dart`
@@ -28,8 +29,8 @@ inserida no histórico e persistida com `_persistirHistorico()`, que usa
 `unawaited(storage.salvar(...))`. O salvamento não é aguardado nem tem
 tratamento de erro.
 
-**Impacto:** se o app for encerrado/morto logo após o botão verde, a sessão
-pode não chegar ao disco. Falhas de escrita também passam silenciosas.
+**Impacto:** se o app for encerrado/morto logo após a finalização automática,
+a sessão pode não chegar ao disco. Falhas de escrita também passam silenciosas.
 
 **Proposta:**
 - Tornar `salvar` observável no caminho da leitura vazia (ex.: manter a
@@ -158,16 +159,58 @@ Não é um bug de código atual, apenas dado histórico.
 
 ---
 
+## P7. Alerta de queda com referência persistente
+
+**Problema:** o firmware guarda a produção da última sessão de cada vaca
+(`litrosUltimaMimosa` / `litrosUltimaEstrela`) **na RAM**. Um reboot do ESP32
+zera a referência e a primeira ordenha após o reboot nunca gera alerta. Além
+disso, a referência é por vaca, não por período (dia/semana).
+
+**Impacto:** alerta de queda deixa de funcionar após queda de energia e não
+detecta tendência gradual.
+
+**Proposta:**
+- Persistir a última produção por vaca na NVS (`Preferences` do ESP32).
+- Opcional: receber do app a média dos últimos 7 dias (via tópico de
+  configuração) e comparar com ela, não só com a sessão anterior.
+
+**Critérios de aceite:**
+- [ ] Após reboot, a primeira ordenha usa a referência persistida.
+- [ ] Sem referência, não gera falso alerta.
+- [ ] Alerta continua com os dados finais no payload (litros/ração/lucro).
+
+---
+
+## P8. Calibração da balança em hardware real
+
+**Problema:** o firmware usa `set_scale(420.0)`, que corresponde à simulação
+do Wokwi (~420 unidades por kg). Uma célula de carga real tem outro fator,
+que depende do modelo/instalação.
+
+**Impacto:** em hardware real, o consumo de ração pode sair com escala errada.
+
+**Proposta:**
+- Documentar o procedimento de calibração (peso conhecido → ajustar `scale`).
+- Opcional: modo de calibração via botão/serial, salvando o fator na NVS.
+
+**Critérios de aceite:**
+- [ ] Procedimento documentado no README do firmware.
+- [ ] Fator salvo persiste após reboot (se implementado).
+
+---
+
 ## Ordem sugerida
 
 | Prioridade | Item | Esforço | Risco se não fizer |
 |---|---|---|---|
 | 1 | P2 — tolerar JSON corrompido | Baixo | Histórico inteiro pode sumir |
-| 2 | P1 — gravação do Wokwi confiável | Baixo/Médio | Perder sessão se o app fechar |
+| 2 | P1 — gravação da finalização confiável | Baixo/Médio | Perder sessão se o app fechar |
 | 3 | P3 — corrida no startup | Médio | Perder sessão logo após abrir |
 | 4 | P4 — retenção/limite | Baixo/Médio | Crescimento e lentidão |
 | 5 | P5 — backup/sync | Alto | Dependência do aparelho |
 | 6 | P6 — sessões legadas | Baixo | Apenas dados antigos |
+| 7 | P7 — referência do alerta | Baixo/Médio | Alerta falha após reboot |
+| 8 | P8 — calibração real | Baixo | Consumo errado no hardware |
 
 > Observação: P1–P3 são correções de robustez e devem entrar antes de uma
-> próxima apresentação. P4–P6 são evolução de produto.
+> próxima apresentação. P4–P8 são evolução de produto/hardware.

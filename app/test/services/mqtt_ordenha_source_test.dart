@@ -139,6 +139,41 @@ void main() {
     expect(leitura.litros, 0);
   });
 
+  test('finalizar ignora telemetria atrasada até a leitura vazia', () async {
+    await montar();
+    await source.conectar();
+
+    final List<LeituraOrdenha> recebidas = <LeituraOrdenha>[];
+    final StreamSubscription<LeituraOrdenha> sub =
+        source.leituras.listen(recebidas.add);
+
+    await source.finalizar();
+
+    // Leitura publicada antes de o firmware processar o FINALIZAR.
+    mqttFake.emitir(
+      MqttService.topicoVaca,
+      '{"vaca":"Mimosa","litros":12.0,"racao":3.5,"lucro":24.85}',
+    );
+    await pumpEventQueue();
+    expect(recebidas.where((LeituraOrdenha l) => l.vaca.isNotEmpty), isEmpty);
+
+    // Firmware confirma a limpeza: telemetria volta a ser aceita.
+    mqttFake.emitir(
+      MqttService.topicoVaca,
+      '{"vaca":"","litros":0,"racao":0,"lucro":0}',
+    );
+    await pumpEventQueue();
+
+    mqttFake.emitir(
+      MqttService.topicoVaca,
+      '{"vaca":"Estrela","litros":8.0,"racao":2.0}',
+    );
+    await pumpEventQueue();
+
+    expect(recebidas.last.vaca, 'Estrela');
+    await sub.cancel();
+  });
+
   test('desconectado: finalizar limpa sem publicar comando', () async {
     mqttFake.falharConexao = true;
     await montar();

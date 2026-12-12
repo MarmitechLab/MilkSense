@@ -55,7 +55,16 @@ void main() {
       isTrue,
     );
 
-    // 5. Nova ordenha da Mimosa, finalizada pelo Wokwi (botão verde):
+    // Firmware confirma o FINALIZAR com a leitura vazia (pode vir uma
+    // telemetria atrasada antes; o app ignora até essa confirmação).
+    mqttFake.emitir(
+      MqttService.topicoVaca,
+      '{"vaca":"","litros":0.00,"racao":0.00,"lucro":0.00,"alerta":false}',
+    );
+    await tester.pump();
+    await tester.pump();
+
+    // 5. Nova ordenha da Mimosa, finalizada pelo Wokwi (saída do cartão):
     // o firmware publica leitura vazia e o app precisa limpar a tela.
     mqttFake.emitir(
       MqttService.topicoVaca,

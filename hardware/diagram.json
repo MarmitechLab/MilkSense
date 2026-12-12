@@ -11,7 +11,7 @@
       "id": "hx",
       "top": 165.8,
       "left": 434.6,
-      "attrs": { "weight": "3.5" }
+      "attrs": { "type": "50kg" }
     },
     {
       "type": "wokwi-clock-generator",

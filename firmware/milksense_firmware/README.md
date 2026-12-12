@@ -30,13 +30,18 @@ sensor de fluxo + LCD I2C**, agora com **WiFi + MQTT** para falar com o app.
 - **UID fixo por cor**: `01020304` = Mimosa (Blue) · `11223344` = Estrela (Green).
 - Publica a cada 2 s em `milksense/vaca`:
   ```json
-  {"vaca":"Mimosa","litros":12.00,"racao":3.50,"lucro":24.25,"alerta":false}
+  {"vaca":"Mimosa","litros":12.00,"racao":3.00,"lucro":26.10,"alerta":false}
   ```
-- Ao detectar queda > 30% (botão verde com fluxo baixo), publica em
-  `milksense/alerta`: `{"vaca":"Mimosa","alerta":true}`.
+  `racao` é o **consumo** em kg: peso do cocho na chegada **menos** o peso
+  atual (o HX711 tem peso ajustável no Wokwi).
+- **Finalização automática**: quando o cartão da vaca some do leitor por 5 s,
+  o firmware zera os contadores, publica leitura vazia e o app registra a
+  sessão. O botão verde continua disponível como contingência manual.
+- Ao finalizar, compara a produção com a última sessão da mesma vaca; se caiu
+  mais de 30%, publica em `milksense/alerta` (com os dados finais) para o app
+  mostrar o card vermelho antes de limpar a tela.
 - Assina `milksense/comando`; ao receber `FINALIZAR` (do app), zera os
-  contadores, mostra **"Aproxime a vaca"** no LCD e publica leitura vazia
-  para o app limpar a tela.
+  contadores, mostra **"Aproxime a vaca"** no LCD e publica leitura vazia.
 - LCD continua como backup (vaca, litros, lucro / alerta).
 
 ## Tópicos MQTT

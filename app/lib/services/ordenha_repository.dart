@@ -106,7 +106,7 @@ class OrdenhaRepository {
   void _onLeitura(LeituraOrdenha leitura) {
     if (leitura.vaca.isEmpty) {
       // Firmware finalizou (leitura vazia). Se havia uma ordenha ativa,
-      // encerra a sessão no histórico (ex.: botão verde do Wokwi).
+      // encerra a sessão no histórico (ex.: saída da vaca / botão do Wokwi).
       final LeituraOrdenha? ativa = _atual;
       if (ativa != null && ativa.litros > 0) {
         _historico.insert(
