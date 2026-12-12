@@ -37,6 +37,7 @@ class OrdenhaRepository {
   final Map<String, double> _ultimosLitros = <String, double>{};
 
   LeituraOrdenha? _atual;
+  DateTime? _inicioSessao;
   bool _conectado = true;
 
   /// Stream de estados para as telas.
@@ -67,6 +68,7 @@ class OrdenhaRepository {
     _conectado = conectado;
     if (!conectado) {
       _atual = null;
+      _inicioSessao = null;
       _ultimosLitros.clear();
     }
     _emitir();
@@ -91,9 +93,10 @@ class OrdenhaRepository {
     final LeituraOrdenha? leitura = _atual;
     if (leitura == null || leitura.litros <= 0) return null;
 
-    final SessaoOrdenha sessao = _novaSessao(leitura);
+    final SessaoOrdenha sessao = _novaSessao(leitura, inicio: _inicioSessao);
     _historico.insert(0, sessao);
     _atual = null;
+    _inicioSessao = null;
     await storage?.salvar(_historico);
     await source.finalizar();
     _emitir();
@@ -106,10 +109,18 @@ class OrdenhaRepository {
       // encerra a sessão no histórico (ex.: botão verde do Wokwi).
       final LeituraOrdenha? ativa = _atual;
       if (ativa != null && ativa.litros > 0) {
-        _historico.insert(0, _novaSessao(ativa));
+        _historico.insert(
+          0,
+          _novaSessao(
+            ativa,
+            inicio: _inicioSessao,
+            fim: leitura.timestamp ?? DateTime.now(),
+          ),
+        );
         _persistirHistorico();
       }
       _atual = null;
+      _inicioSessao = null;
       _emitir();
       return;
     }
@@ -121,19 +132,27 @@ class OrdenhaRepository {
         );
 
     _ultimosLitros[leitura.vaca] = leitura.litros;
+    // Nova ordenha começa na primeira leitura de uma vaca diferente da atual.
+    if (_atual == null || _atual!.vaca != leitura.vaca) {
+      _inicioSessao = leitura.timestamp ?? DateTime.now();
+    }
     _atual = leitura.copyWith(alerta: alerta);
     _emitir();
   }
 
-  static SessaoOrdenha _novaSessao(LeituraOrdenha leitura) {
-    final DateTime agora = leitura.timestamp ?? DateTime.now();
+  static SessaoOrdenha _novaSessao(
+    LeituraOrdenha leitura, {
+    DateTime? inicio,
+    DateTime? fim,
+  }) {
+    final DateTime encerramento = fim ?? leitura.timestamp ?? DateTime.now();
     return SessaoOrdenha(
       vaca: leitura.vaca,
       litros: leitura.litros,
       racao: leitura.racao,
       lucro: leitura.lucro,
-      inicio: agora,
-      fim: agora,
+      inicio: inicio ?? encerramento,
+      fim: encerramento,
     );
   }
 

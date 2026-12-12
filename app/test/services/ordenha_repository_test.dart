@@ -17,11 +17,13 @@ LeituraOrdenha _leitura(String vaca, double litros) {
 void main() {
   late FakeOrdenhaSource source;
   late OrdenhaRepository repo;
+  late DateTime agora;
 
   setUp(() {
+    agora = DateTime.utc(2026, 12, 11, 8);
     source = FakeOrdenhaSource(
       autoIniciar: false,
-      relogio: () => DateTime.utc(2026, 12, 11, 8),
+      relogio: () => agora,
     );
     repo = OrdenhaRepository(source: source);
   });
@@ -82,6 +84,36 @@ void main() {
     expect(sessao!.vaca, 'Mimosa');
     expect(repo.historico.length, 1);
     expect(repo.estado.atual, isNull);
+  });
+
+  test('sessão guarda início na primeira leitura e fim na finalização',
+      () async {
+    source.emitir(_leitura('Mimosa', 12));
+    await pumpEventQueue();
+
+    agora = DateTime.utc(2026, 12, 11, 8, 10);
+    source.emitir(_leitura('Mimosa', 12.5));
+    await pumpEventQueue();
+
+    final sessao = await repo.finalizar();
+
+    expect(sessao!.inicio, DateTime.utc(2026, 12, 11, 8));
+    expect(sessao.fim, DateTime.utc(2026, 12, 11, 8, 10));
+  });
+
+  test('leitura vazia usa o instante do firmware como fim da sessão',
+      () async {
+    source.emitir(_leitura('Mimosa', 12));
+    await pumpEventQueue();
+
+    agora = DateTime.utc(2026, 12, 11, 8, 30);
+    source.emitir(
+      const LeituraOrdenha(vaca: '', litros: 0, racao: 0, lucro: 0),
+    );
+    await pumpEventQueue();
+
+    expect(repo.historico.single.inicio, DateTime.utc(2026, 12, 11, 8));
+    expect(repo.historico.single.fim, DateTime.utc(2026, 12, 11, 8, 30));
   });
 
   test('não finaliza sem leitura válida', () async {
