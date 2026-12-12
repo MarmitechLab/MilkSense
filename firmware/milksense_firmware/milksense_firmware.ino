@@ -138,7 +138,6 @@ void resetarParaProximaVaca(const char* mensagem, bool aguardarRemocao) {
   vacaDetectada = false;
   aguardandoRemover = aguardarRemocao;
   alertaAtivo = false;
-  rfid.PCD_Init();
   Serial.printf("--- FINALIZAR (%s) ---\n", mensagem);
   // Leitura vazia imediata: o app encerra e registra a sessao.
   publicarLeitura();
@@ -218,12 +217,32 @@ void identificarVaca(const String& uid) {
   delay(500);
 }
 
+// Retorna true se houver um cartao no campo.
+// WUPA (PICC_WakeupA) acorda o cartao que ficou em HALT na leitura anterior;
+// REQA (PICC_IsNewCardPresent) fica como fallback para cartao em IDLE.
+bool cartaoNoCampo() {
+  byte atqa[2];
+  byte tamanho = sizeof(atqa);
+  const MFRC522::StatusCode status = rfid.PICC_WakeupA(atqa, &tamanho);
+  if (status == MFRC522::STATUS_OK || status == MFRC522::STATUS_COLLISION) {
+    return true;
+  }
+  return rfid.PICC_IsNewCardPresent();
+}
+
 // Le o cartao e mantem o instante da ultima presenca (deteccao de saida).
 void lerCartao() {
-  if (!rfid.PICC_IsNewCardPresent()) return;
-  if (!rfid.PICC_ReadCardSerial()) return;
+  // Sem cartao no campo: nao mexe em ultimoCartaoVisto.
+  if (!cartaoNoCampo()) return;
 
+  // Cartao presente: conta como presenca mesmo se a leitura do UID falhar.
   ultimoCartaoVisto = millis();
+
+  if (!rfid.PICC_ReadCardSerial()) {
+    // Melhor esforco: devolve o cartao ao HALT para poder ser acordado depois.
+    rfid.PICC_HaltA();
+    return;
+  }
 
   if (!vacaDetectada && !aguardandoRemover) {
     String uid = "";
@@ -236,9 +255,8 @@ void lerCartao() {
     identificarVaca(uid);
   }
 
-  // Permite detectar o cartao novamente na proxima leitura.
+  // Coloca o cartao em HALT; a proxima leitura o acorda com WUPA.
   rfid.PICC_HaltA();
-  rfid.PCD_StopCrypto1();
 }
 
 // --------------------------------- setup ---------------------------------

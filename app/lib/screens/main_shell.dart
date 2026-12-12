@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/ordenha_scope.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../widgets/milksense_logo.dart';
 import '../widgets/status_badge.dart';
 import 'grafico_screen.dart';
 import 'historico_screen.dart';
@@ -44,7 +45,7 @@ class _MainShellState extends State<MainShell> {
         titleSpacing: AppSpacing.lg,
         title: Row(
           children: <Widget>[
-            const Icon(Icons.pets, size: 20),
+            const MilkSenseLogo(size: 32, semanticLabel: null),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
@@ -52,9 +53,9 @@ class _MainShellState extends State<MainShell> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                      color: AppColors.onPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  color: AppColors.onPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

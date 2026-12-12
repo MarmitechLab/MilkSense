@@ -21,6 +21,29 @@
   <meta name="description" content="Monitoramento inteligente de ordenha em tempo real.">
   <meta name="theme-color" content="#2E7D32">
 
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #F5F5F5;
+    }
+    #milksense-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #F5F5F5;
+    }
+    #milksense-loading img {
+      display: block;
+      width: min(360px, 72vw);
+      height: auto;
+    }
+  </style>
+
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
     screen that the device obstructs, such as a display cutout, the rounded
@@ -46,6 +69,15 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <div id="milksense-loading" role="status" aria-label="Carregando MilkSense">
+    <img src="milksense-logo.svg" alt="MilkSense — Ordenha inteligente">
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      document.getElementById('milksense-loading')?.remove();
+    }, { once: true });
+  </script>
+
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

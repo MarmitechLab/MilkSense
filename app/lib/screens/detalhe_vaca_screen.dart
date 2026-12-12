@@ -8,6 +8,7 @@ import '../services/ordenha_scope.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/app_card.dart';
+import '../widgets/milksense_logo.dart';
 import '../widgets/weekly_bar_chart.dart';
 
 /// Detalhe de uma vaca: perfil, médias e produção dos últimos 7 dias.
@@ -19,16 +20,27 @@ class DetalheVacaScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = OrdenhaScope.of(context);
-    final List<SessaoOrdenha> sessoes = controller.repository
-        .sessoesDaVaca(vaca.nome);
+    final List<SessaoOrdenha> sessoes = controller.repository.sessoesDaVaca(
+      vaca.nome,
+    );
     final DateTime? ultima = sessoes.isEmpty ? null : sessoes.first.inicio;
     final double media = sessoes.isEmpty ? 0 : Producao.media(sessoes);
-    final List<double> serie =
-        Producao.serieDaSemana(vaca.nome, controller.repository.historico);
+    final List<double> serie = Producao.serieDaSemana(
+      vaca.nome,
+      controller.repository.historico,
+    );
     final _EstatisticasMes stats = _estatisticasMes(vaca, sessoes);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detalhe da Vaca')),
+      appBar: AppBar(
+        title: const Text('Detalhe da Vaca'),
+        actions: const <Widget>[
+          Padding(
+            padding: EdgeInsets.only(right: AppSpacing.lg),
+            child: Center(child: MilkSenseLogo(size: 30)),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: <Widget>[
@@ -47,9 +59,7 @@ class DetalheVacaScreen extends StatelessWidget {
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           Formato.litros(media == 0 ? vaca.metaLitros : media),
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineMedium!
+                          style: Theme.of(context).textTheme.headlineMedium!
                               .copyWith(color: AppColors.milkBlue),
                         ),
                       ],
@@ -68,9 +78,7 @@ class DetalheVacaScreen extends StatelessWidget {
                           ultima == null
                               ? 'Sem registro'
                               : Formato.quando(ultima),
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineMedium!
+                          style: Theme.of(context).textTheme.headlineMedium!
                               .copyWith(color: AppColors.primary),
                         ),
                       ],
@@ -109,9 +117,9 @@ class DetalheVacaScreen extends StatelessWidget {
                       child: Text(
                         'Meta: ${Formato.litros(vaca.metaLitros)}',
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                              color: AppColors.onMilkBlueContainer,
-                              fontWeight: FontWeight.w500,
-                            ),
+                          color: AppColors.onMilkBlueContainer,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -168,8 +176,10 @@ class DetalheVacaScreen extends StatelessWidget {
   ) {
     final DateTime agora = DateTime.now();
     final List<SessaoOrdenha> doMes = sessoes
-        .where((SessaoOrdenha s) =>
-            s.inicio.year == agora.year && s.inicio.month == agora.month)
+        .where(
+          (SessaoOrdenha s) =>
+              s.inicio.year == agora.year && s.inicio.month == agora.month,
+        )
         .toList();
 
     if (doMes.isEmpty) {
@@ -185,9 +195,9 @@ class DetalheVacaScreen extends StatelessWidget {
   }
 
   static int _diasEmAlerta(List<SessaoOrdenha> sessoes) {
-    final List<SessaoOrdenha> ordenadas = List<SessaoOrdenha>.of(sessoes)
-      ..sort((SessaoOrdenha a, SessaoOrdenha b) =>
-          a.inicio.compareTo(b.inicio));
+    final List<SessaoOrdenha> ordenadas = List<SessaoOrdenha>.of(
+      sessoes,
+    )..sort((SessaoOrdenha a, SessaoOrdenha b) => a.inicio.compareTo(b.inicio));
     final Set<String> dias = <String>{};
     double? anterior;
     for (final SessaoOrdenha s in ordenadas) {
@@ -218,9 +228,8 @@ class _Rotulo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       texto,
-      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-            color: AppColors.onSurfaceVariant,
-          ),
+      style: Theme.of(context).textTheme.bodySmall!
+          .copyWith(color: AppColors.onSurfaceVariant),
     );
   }
 }
@@ -247,10 +256,7 @@ class _PerfilCard extends StatelessWidget {
               height: 160,
               width: double.infinity,
               child: temFoto
-                  ? Image.asset(
-                      'assets/images/mimosa.png',
-                      fit: BoxFit.cover,
-                    )
+                  ? Image.asset('assets/images/mimosa.png', fit: BoxFit.cover)
                   : Container(
                       color: AppColors.secondary,
                       child: const Icon(
@@ -347,18 +353,13 @@ class _StatCard extends StatelessWidget {
         children: <Widget>[
           Text(
             rotulo,
-            style: text.bodySmall!.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
+            style: text.bodySmall!.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: AppSpacing.xs),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              valor,
-              style: text.titleMedium!.copyWith(color: cor),
-            ),
+            child: Text(valor, style: text.titleMedium!.copyWith(color: cor)),
           ),
         ],
       ),

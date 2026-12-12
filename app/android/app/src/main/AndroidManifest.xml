@@ -2,7 +2,7 @@
     <!-- Necessária para o MQTT (release) e para a comunicação com o broker. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="milksense"
+        android:label="MilkSense"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
