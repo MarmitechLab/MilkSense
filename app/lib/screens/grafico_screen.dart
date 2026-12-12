@@ -23,10 +23,11 @@ class GraficoScreen extends StatelessWidget {
     final List<double> serieEstrela =
         Producao.serieDaSemana('Estrela', historico);
 
-    final double lucroMimosa = _lucroVaca(historico, 'Mimosa', 199.50);
-    final double lucroEstrela = _lucroVaca(historico, 'Estrela', 125.30);
+    final double lucroMimosa = _lucroVaca(historico, 'Mimosa');
+    final double lucroEstrela = _lucroVaca(historico, 'Estrela');
     final double lucroTotal = lucroMimosa + lucroEstrela;
 
+    final bool temDados = lucroTotal > 0;
     final bool mimosaMaisLucrativa = lucroMimosa >= lucroEstrela;
     final String destaque = mimosaMaisLucrativa ? 'Mimosa' : 'Estrela';
 
@@ -190,7 +191,9 @@ class GraficoScreen extends StatelessWidget {
                           ),
                     ),
                     Text(
-                      'Vaca mais lucrativa: $destaque',
+                      temDados
+                          ? 'Vaca mais lucrativa: $destaque'
+                          : 'Sem dados na semana',
                       style: Theme.of(context).textTheme.titleLarge!.copyWith(
                             color: AppColors.onSecondary,
                           ),
@@ -209,12 +212,10 @@ class GraficoScreen extends StatelessWidget {
   static double _lucroVaca(
     List<SessaoOrdenha> historico,
     String vaca,
-    double demo,
   ) {
-    final double total = Producao.totalLucro(
+    return Producao.totalLucro(
       historico.where((SessaoOrdenha s) => s.vaca == vaca),
     );
-    return total == 0 ? demo : total;
   }
 
   static LineChartData _lineData(

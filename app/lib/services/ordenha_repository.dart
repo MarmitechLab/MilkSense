@@ -59,9 +59,16 @@ class OrdenhaRepository {
   }
 
   /// Atualiza o status de conexão com a fonte de dados.
+  ///
+  /// Ao ficar offline, a leitura atual é limpa: sem dados reais, a UI volta
+  /// para o estado de espera em vez de exibir dados fictícios.
   void setConectado(bool conectado) {
     if (_conectado == conectado) return;
     _conectado = conectado;
+    if (!conectado) {
+      _atual = null;
+      _ultimosLitros.clear();
+    }
     _emitir();
   }
 

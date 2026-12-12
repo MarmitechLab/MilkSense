@@ -87,9 +87,10 @@ milksense/
 
 ### T10. ✅ Integração MQTT + fallback mock
 - **Passos**: `MqttOrdenhaSource` implementando a mesma interface de T7;
-  se desconectado, cair para dados mockados e sinalizar "Desconectado" na UI.
+  se desconectado, não emite leituras e sinaliza "Desconectado" na UI.
 - **Aceite**: teste alternando status conectado/desconectado e verificação do badge.
-- **Entregável**: app funcional com e sem broker.
+- **Entregável**: app com dados reais quando conectado; sem conexão, badge
+  "Desconectado" e tela em espera (sem dados fictícios).
 
 ---
 

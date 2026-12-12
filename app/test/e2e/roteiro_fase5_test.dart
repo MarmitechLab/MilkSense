@@ -1,6 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:milksense/models/leitura_ordenha.dart';
-import 'package:milksense/services/fake_ordenha_source.dart';
 import 'package:milksense/services/mqtt_ordenha_source.dart';
 import 'package:milksense/services/mqtt_service.dart';
 
@@ -13,10 +11,8 @@ void main() {
       (tester) async {
     final FakeMqttClientAdapter mqttFake = FakeMqttClientAdapter();
     final MqttService mqtt = MqttService(client: mqttFake);
-    final FakeOrdenhaSource fallback = FakeOrdenhaSource(autoIniciar: false);
     final MqttOrdenhaSource source = MqttOrdenhaSource(
       mqtt: mqtt,
-      fallback: fallback,
       autoConectar: false,
     );
     final TestHarness harness = TestHarness(fonte: source);
@@ -108,24 +104,14 @@ void main() {
     await tester.pump();
     expect(find.textContaining('ALERTA'), findsOneWidget);
 
-    // 7. Desconexão: badge Desconectado + fallback mock continua ativo.
+    // 7. Desconexão: badge Desconectado, tela limpa e SEM dados fictícios.
     mqttFake.cair();
     await tester.pump();
     await tester.pump();
     expect(find.text('Desconectado'), findsOneWidget);
     expect(find.text('Conectado'), findsNothing);
-
-    fallback.emitir(
-      const LeituraOrdenha(
-        vaca: 'Mimosa',
-        litros: 11.2,
-        racao: 3.6,
-        lucro: 22.4,
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('11.2 L'), findsOneWidget);
+    expect(find.text('Mimosa'), findsNothing);
+    expect(find.text('Aproxime a vaca'), findsOneWidget);
 
     // Deixa o toast expirar para não deixar timer pendente.
     await tester.pump(const Duration(seconds: 5));

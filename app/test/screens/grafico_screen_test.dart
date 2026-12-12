@@ -18,7 +18,9 @@ void main() {
     expect(find.text('Produção vs Lucro'), findsOneWidget);
     expect(find.text('Mimosa vs Estrela (L/dia)'), findsOneWidget);
     expect(find.textContaining('Lucro por vaca'), findsOneWidget);
-    expect(find.text('Vaca mais lucrativa: Mimosa'), findsOneWidget);
+    // Sem histórico: estado vazio em vez de valores fictícios.
+    expect(find.text('Sem dados na semana'), findsOneWidget);
+    expect(find.textContaining('Vaca mais lucrativa'), findsNothing);
     expect(find.byType(LineChart), findsOneWidget);
     expect(find.byType(PieChart), findsOneWidget);
 

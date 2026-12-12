@@ -16,7 +16,7 @@ na apresentação (precisa de Wokwi + internet).
 | 4 | Finalizar | App: toque em **Finalizar Ordenha** | Toast "Ordenha registrada no histórico!", sessão no histórico, Home volta a "Aproxime a vaca"; Wokwi zera contadores | ✅ app (widget) ⏳ comando no Wokwi |
 | 5 | Estrela | Wokwi: `C` (Estrela) + `H` | Home mostra **Estrela** | ✅ roteiro automatizado ⏳ executar no Wokwi |
 | 6 | Queda > 30% | Com Mimosa no Hold, abaixar pot para < 70% | Card de **alerta vermelho** (30%) na Home | ✅ roteiro automatizado (emitido `alerta`) ⏳ executar no Wokwi |
-| 7 | Desconexão | Desligar WiFi no Wokwi / queda do broker | Badge **Desconectado** e app continua com dados de demonstração (fallback) | ✅ roteiro automatizado ⏳ executar no Wokwi |
+| 7 | Desconexão | Desligar WiFi no Wokwi / queda do broker | Badge **Desconectado** e tela em espera, sem dados fictícios | ✅ roteiro automatizado ⏳ executar no Wokwi |
 | 8 | Reconexão | WiFi volta | Badge volta a **Conectado** e dados reais retomam | ✅ widget test `conexao_badge_test` ⏳ executar no Wokwi |
 
 ---
@@ -54,14 +54,13 @@ na apresentação (precisa de Wokwi + internet).
    LCD voltando a "Aproxime a vaca" e a sessão entrando no Histórico.
 4. **Alerta (30 s):** trocar para a Mimosa e abaixar o potenciômetro —
    "Se a produção cai mais de 30%, o app avisa o produtor na hora."
-5. **Desconexão/fallback (30 s):** desligar o WiFi — "Sem internet o app
-   continua funcionando com dados de demonstração e avisa que está
-   Desconectado."
+5. **Desconexão/espera (30 s):** desligar o WiFi — "Sem internet o app avisa
+   que está Desconectado e aguarda a conexão voltar, sem inventar dados."
 6. **Histórico e gráficos (30 s):** mostrar o Histórico com filtros e a tela
    de gráficos com o comparativo e o lucro por vaca.
 7. **Fechamento (30 s):** "R$ 2,80/litro vs R$ 2,50/kg de ração: o lucro de
    cada ordenha aparece na hora." Pergunta: abrir para dúvidas.
 
 > Dica: deixe o app conectado ao Wokwi na tela inicial antes de começar e
-> teste o microfone do broker público uma vez antes (a rede da feira pode
-> bloquear a porta 1883 — nesse caso, o fallback entra em ação).
+> teste o acesso ao broker público uma vez antes (a rede da feira pode
+> bloquear a porta 1883 — nesse caso, o app fica "Desconectado" em espera).

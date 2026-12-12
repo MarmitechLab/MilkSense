@@ -173,9 +173,8 @@ class DetalheVacaScreen extends StatelessWidget {
         .toList();
 
     if (doMes.isEmpty) {
-      return vaca.nome == 'Estrela'
-          ? const _EstatisticasMes(240.0, 537.00, 0)
-          : const _EstatisticasMes(342.0, 812.40, 1);
+      // Sem dados do mês: mostra zero em vez de valores fictícios.
+      return const _EstatisticasMes(0, 0, 0);
     }
 
     return _EstatisticasMes(

@@ -2,12 +2,6 @@ import '../models/sessao_ordenha.dart';
 
 /// Cálculos de produção usados nas telas de detalhe e gráficos.
 abstract final class Producao {
-  /// Série de demonstração usada quando ainda não há histórico.
-  static const Map<String, List<double>> seriesDemo = <String, List<double>>{
-    'Mimosa': <double>[12.0, 11.5, 12.3, 10.0, 12.0, 11.0, 12.0],
-    'Estrela': <double>[8.0, 8.2, 7.8, 8.4, 8.0, 8.1, 8.0],
-  };
-
   static const List<String> diasDaSemana = <String>[
     'Seg',
     'Ter',
@@ -58,20 +52,16 @@ abstract final class Producao {
     });
   }
 
-  /// Série de 7 dias de uma vaca, caindo para dados de demonstração se vazia.
+  /// Série de 7 dias de uma vaca. Sem histórico, retorna só zeros
+  /// (a UI decide como apresentar o estado vazio).
   static List<double> serieDaSemana(
     String vaca,
     Iterable<SessaoOrdenha> historico, {
     DateTime? referencia,
   }) {
-    final List<double> serie = ultimos7Dias(
+    return ultimos7Dias(
       historico.where((SessaoOrdenha s) => s.vaca == vaca),
       referencia: referencia,
     );
-
-    final bool vazia = serie.every((double v) => v == 0);
-    if (vazia) return seriesDemo[vaca] ?? List<double>.filled(7, 0);
-
-    return serie;
   }
 }

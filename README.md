@@ -6,8 +6,8 @@ Monitoramento de ordenha em tempo real: do cocho ao celular.
   + LCD, publicando telemetria via MQTT.
 - **Broker**: `broker.hivemq.com:1883` (público).
 - **App Flutter**: ordenha ao vivo, histórico com filtros, detalhe por vaca,
-  gráficos de produção/lucro, e fallback para dados de demonstração quando o
-  broker está indisponível.
+  gráficos de produção/lucro; sem conexão, mostra "Desconectado" em espera
+  (sem dados fictícios).
 
 ## Estrutura
 

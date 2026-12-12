@@ -30,18 +30,18 @@ void main() {
     expect(find.text('Média diária'), findsOneWidget);
     expect(find.text('Produção (7 dias)'), findsOneWidget);
     expect(find.text('Total leite mês'), findsOneWidget);
-    expect(find.text('342.0 L'), findsOneWidget);
+    expect(find.text('0.0 L'), findsOneWidget);
     expect(find.text('Total lucro mês'), findsOneWidget);
-    expect(find.text(r'R$ 812,40'), findsOneWidget);
+    expect(find.text(r'R$ 0,00'), findsOneWidget);
     expect(find.text('Dias em alerta'), findsOneWidget);
-    expect(find.text('1 dia'), findsOneWidget);
+    expect(find.text('0 dias'), findsOneWidget);
 
     for (int i = 0; i < 7; i++) {
       expect(find.byKey(Key('bar-$i')), findsOneWidget);
     }
   });
 
-  testWidgets('usa as estatísticas demo da Estrela', (tester) async {
+  testWidgets('mostra totais zerados sem histórico do mês', (tester) async {
     const Vaca estrela = Vaca(
       id: 'estrela',
       nome: 'Estrela',
@@ -58,8 +58,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('240.0 L'), findsOneWidget);
-    expect(find.text(r'R$ 537,00'), findsOneWidget);
+    expect(find.text('0.0 L'), findsOneWidget);
+    expect(find.text(r'R$ 0,00'), findsOneWidget);
     expect(find.text('0 dias'), findsOneWidget);
   });
 

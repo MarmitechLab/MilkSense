@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:milksense/services/fake_ordenha_source.dart';
 import 'package:milksense/services/mqtt_ordenha_source.dart';
 import 'package:milksense/services/mqtt_service.dart';
 
@@ -14,7 +13,6 @@ void main() {
     final MqttService mqtt = MqttService(client: mqttFake);
     final MqttOrdenhaSource source = MqttOrdenhaSource(
       mqtt: mqtt,
-      fallback: FakeOrdenhaSource(autoIniciar: false),
       autoConectar: false,
       retryOnFailure: false,
     );
@@ -25,9 +23,10 @@ void main() {
     await tester.pumpWidget(harness.app());
     await tester.pumpAndSettle();
 
-    // Sem broker: fonte MQTT cai para o fallback e o badge avisa.
+    // Sem broker: badge avisa e a Home fica em estado de espera.
     expect(find.text('Desconectado'), findsOneWidget);
     expect(find.text('Conectado'), findsNothing);
+    expect(find.text('Aproxime a vaca'), findsOneWidget);
 
     // Broker volta: reconexão reflete no badge.
     mqttFake.falharConexao = false;
