@@ -238,7 +238,7 @@ void lerCartao() {
 
   // Permite detectar o cartao novamente na proxima leitura.
   rfid.PICC_HaltA();
-  rfid.PICC_StopCrypto1();
+  rfid.PCD_StopCrypto1();
 }
 
 // --------------------------------- setup ---------------------------------
